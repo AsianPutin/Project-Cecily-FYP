@@ -264,7 +264,7 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
-                    <!-- Segmented Pill Group: [ Same (GMT+8) ] [ London (GMT+0) ] [ New York (GMT-5) ] -->
+                    <!-- Segmented Pill Group: [ Auto (Real GPS) ] [ Same (GMT+8) ] [ London (GMT+0) ] [ New York (GMT-5) ] -->
                     <com.google.android.material.button.MaterialButtonToggleGroup
                         android:id="@+id/toggleDevTimezone"
                         android:layout_width="match_parent"
@@ -274,13 +274,22 @@
                         app:singleSelection="true">
 
                         <Button
+                            android:id="@+id/btnTzAuto"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Auto (Real)"
+                            android:textSize="9sp" />
+
+                        <Button
                             android:id="@+id/btnTzSame"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Same (GMT+8)"
-                            android:textSize="10sp" />
+                            android:textSize="9sp" />
 
                         <Button
                             android:id="@+id/btnTzLondon"
@@ -289,7 +298,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="London (GMT+0)"
-                            android:textSize="10sp" />
+                            android:textSize="9sp" />
 
                         <Button
                             android:id="@+id/btnTzNy"
@@ -298,7 +307,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="New York (GMT-5)"
-                            android:textSize="10sp" />
+                            android:textSize="9sp" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
                 </LinearLayout>

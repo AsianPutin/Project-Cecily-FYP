@@ -683,17 +683,22 @@ public class DeveloperActivity extends AppCompatActivity {
                 toggleTz.check(R.id.btnTzLondon);
             } else if (tz.contains("New_York") || tz.contains("NewYork")) {
                 toggleTz.check(R.id.btnTzNy);
-            } else {
+            } else if (tz.contains("Kuching")) {
                 toggleTz.check(R.id.btnTzSame);
+            } else {
+                toggleTz.check(R.id.btnTzAuto);
             }
         });
 
         toggleTz.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) return;
-            String newTz = "Asia/Kuching";
-            String label = "Same Timezone (Asia/Kuching GMT+8)";
+            String newTz = "";
+            String label = "Auto (Real Partner Device Location/Timezone)";
 
-            if (checkedId == R.id.btnTzLondon) {
+            if (checkedId == R.id.btnTzSame) {
+                newTz = "Asia/Kuching";
+                label = "Same Timezone (Asia/Kuching GMT+8)";
+            } else if (checkedId == R.id.btnTzLondon) {
                 newTz = "Europe/London";
                 label = "London Timezone (Europe/London GMT+0)";
             } else if (checkedId == R.id.btnTzNy) {

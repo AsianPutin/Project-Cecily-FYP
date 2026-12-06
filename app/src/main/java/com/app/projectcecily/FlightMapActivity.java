@@ -71,14 +71,6 @@ public class FlightMapActivity extends AppCompatActivity {
     private Runnable updateRunnable;
     private FlightInfo currentFlightInfo;
 
-    private static final Map<String, GeoPoint> AIRPORTS = new HashMap<String, GeoPoint>() {{
-        put("KUL", new GeoPoint(2.7456, 101.7072));
-        put("KCH", new GeoPoint(1.4847, 110.3469));
-        put("BKI", new GeoPoint(5.9372, 116.0513));
-        put("SIN", new GeoPoint(1.3644, 103.9915));
-        put("PEN", new GeoPoint(5.2971, 100.2769));
-    }};
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -106,6 +98,7 @@ public class FlightMapActivity extends AppCompatActivity {
         map = findViewById(R.id.flight_map);
         map.setTileSource(TileSourceFactory.MAPNIK);
         map.setMultiTouchControls(true);
+        map.getZoomController().setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER);
         OneHandedZoomGestureHelper.attach(this, map);
 
         tvFlightNum = findViewById(R.id.tvMapFlightNum);
@@ -200,28 +193,6 @@ public class FlightMapActivity extends AppCompatActivity {
     private String formatDateSystem(long millis) {
         if (millis <= 0) return "Date pending";
         return DateFormat.format("EEE, dd MMM", millis).toString();
-    }
-
-    private String resolveCityAndCountry(String iata, String defaultCity) {
-        if (iata != null && !iata.trim().isEmpty()) {
-            String clean = iata.trim().toUpperCase();
-            if ("KCH".equals(clean)) return "Kuching, Malaysia";
-            if ("KUL".equals(clean)) return "Kuala Lumpur, Malaysia";
-            if ("BKI".equals(clean)) return "Kota Kinabalu, Malaysia";
-            if ("SIN".equals(clean)) return "Singapore, Singapore";
-            if ("PEN".equals(clean)) return "Penang, Malaysia";
-        }
-        if (defaultCity != null && !defaultCity.trim().isEmpty() && !"Arrival".equalsIgnoreCase(defaultCity.trim())) {
-            String clean = defaultCity.trim();
-            if (clean.toLowerCase().contains("kuching")) return "Kuching, Malaysia";
-            if (clean.toLowerCase().contains("kuala lumpur")) return "Kuala Lumpur, Malaysia";
-            if (clean.toLowerCase().contains("kota kinabalu")) return "Kota Kinabalu, Malaysia";
-            if (clean.toLowerCase().contains("singapore")) return "Singapore, Singapore";
-            if (clean.toLowerCase().contains("penang")) return "Penang, Malaysia";
-            if (clean.contains(",")) return clean;
-            return clean + ", Malaysia";
-        }
-        return "Kuching, Malaysia";
     }
 
     private float calculateBearing(GeoPoint p1, GeoPoint p2) {
@@ -328,22 +299,15 @@ public class FlightMapActivity extends AppCompatActivity {
 
         tvFlightNum.setText((info.airlineName != null ? info.airlineName + " " : "") + info.flightNumber);
 
-        String depIataCode = info.depAirport;
-        String arrIataCode = info.arrAirport;
+        String depIataCode = info.depAirport != null ? info.depAirport.trim().toUpperCase() : "KUL";
+        String arrIataCode = info.arrAirport != null ? info.arrAirport.trim().toUpperCase() : "CGK";
         String depCityName = info.depCity;
         String arrCityName = info.arrCity;
 
-        if ("MH2547".equalsIgnoreCase(info.flightNumber != null ? info.flightNumber.replaceAll("\\s+", "") : "")) {
-            depIataCode = "KCH";
-            arrIataCode = "KUL";
-            depCityName = "Kuching";
-            arrCityName = "Kuala Lumpur";
-        }
-
         tvDepIata.setText(depIataCode);
-        tvDepCity.setText(resolveCityAndCountry(depIataCode, depCityName));
+        tvDepCity.setText(AirportResolver.resolveCityAndCountry(depIataCode, depCityName));
         tvArrIata.setText(arrIataCode);
-        tvArrCity.setText(resolveCityAndCountry(arrIataCode, arrCityName));
+        tvArrCity.setText(AirportResolver.resolveCityAndCountry(arrIataCode, arrCityName));
 
         long depMillis = info.depTimeMillis > 0 ? info.depTimeMillis : System.currentTimeMillis();
         long arrMillis = (info.estimatedArrivalMillis > depMillis) ? info.estimatedArrivalMillis : (depMillis + (110 * 60 * 1000L));
@@ -361,11 +325,11 @@ public class FlightMapActivity extends AppCompatActivity {
         tvDepDate.setText(formatDateSystem(depMillis));
         tvArrDate.setText(formatDateSystem(arrMillis));
 
-        GeoPoint depPos = AIRPORTS.get(depIataCode.toUpperCase());
-        GeoPoint arrPos = AIRPORTS.get(arrIataCode.toUpperCase());
+        GeoPoint depPos = AirportResolver.getGeoPoint(depIataCode);
+        GeoPoint arrPos = AirportResolver.getGeoPoint(arrIataCode);
 
-        if (depPos == null) depPos = new GeoPoint(1.4847, 110.3469); // KCH default
-        if (arrPos == null) arrPos = new GeoPoint(2.7456, 101.7072); // KUL default
+        if (depPos == null) depPos = new GeoPoint(2.7456, 101.7072); // KUL default
+        if (arrPos == null) arrPos = new GeoPoint(-6.1256, 106.6558); // CGK default
 
         map.getOverlays().clear();
 
@@ -397,7 +361,23 @@ public class FlightMapActivity extends AppCompatActivity {
         map.getOverlays().add(arrMarker);
 
         BoundingBox box = BoundingBox.fromGeoPoints(curvePoints);
-        map.zoomToBoundingBox(box, true, 180);
+        double minLat = box.getLatSouth();
+        double maxLat = box.getLatNorth();
+        double minLon = box.getLonWest();
+        double maxLon = box.getLonEast();
+
+        double latSpan = maxLat - minLat;
+        if (latSpan <= 0) latSpan = 1.0;
+
+        // Expand vertical bounding box margins so top and bottom pins sit comfortably away from cards
+        double paddedMinLat = minLat - (latSpan * 0.40);
+        double paddedMaxLat = maxLat + (latSpan * 0.40);
+
+        BoundingBox paddedBox = new BoundingBox(paddedMaxLat, maxLon, paddedMinLat, minLon);
+        float density = getResources().getDisplayMetrics().density;
+        int borderPx = (int) (50 * density);
+
+        map.post(() -> map.zoomToBoundingBox(paddedBox, true, borderPx));
 
         startPseudoTracking(info, curvePoints, activePhotoBase64, activeAccentColor);
     }

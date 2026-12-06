@@ -473,46 +473,37 @@ public class FlightTrackerActivity extends AppCompatActivity implements FlightAd
     }
 
     public void sanitizeFlightRoute(FlightInfo info) {
-        if (info == null || info.flightNumber == null) return;
-        String cleanFn = info.flightNumber.replaceAll("\\s+", "").toUpperCase();
-
+        if (info == null) return;
         boolean needsFix = false;
 
-        if ("MH2522".equals(cleanFn) || "MY5004".equals(cleanFn) || "AK5234".equals(cleanFn)) {
-            // Even return flights -> KUL to KCH
-            if (!"KUL".equalsIgnoreCase(info.depAirport) || !"KCH".equalsIgnoreCase(info.arrAirport)) {
-                info.depAirport = "KUL";
-                info.arrAirport = "KCH";
-                info.depCity = "Kuala Lumpur";
-                info.arrCity = "Kuching";
-                needsFix = true;
-            }
-        } else if ("MY5003".equals(cleanFn) || "MH2547".equals(cleanFn)) {
-            // Odd outbound flights -> KCH to KUL
-            if (!"KCH".equalsIgnoreCase(info.depAirport) || !"KUL".equalsIgnoreCase(info.arrAirport)) {
-                info.depAirport = "KCH";
-                info.arrAirport = "KUL";
-                info.depCity = "Kuching";
-                info.arrCity = "Kuala Lumpur";
-                needsFix = true;
-            }
-        } else {
-            try {
-                String digits = cleanFn.replaceAll("\\D+", "");
-                if (!digits.isEmpty()) {
-                    long num = Long.parseLong(digits);
-                    if (num % 2 == 0) {
-                        // Even number -> KUL to KCH
-                        if (!"KUL".equalsIgnoreCase(info.depAirport) || !"KCH".equalsIgnoreCase(info.arrAirport)) {
-                            info.depAirport = "KUL";
-                            info.arrAirport = "KCH";
-                            info.depCity = "Kuala Lumpur";
-                            info.arrCity = "Kuching";
-                            needsFix = true;
-                        }
-                    }
+        String cleanFn = info.flightNumber != null ? info.flightNumber.replaceAll("\\s+", "").toUpperCase() : "";
+
+        if (info.depAirport == null || info.depAirport.trim().isEmpty() || info.arrAirport == null || info.arrAirport.trim().isEmpty()) {
+            FlightRouteDatabase.Route route = FlightRouteDatabase.getRoute(cleanFn);
+            if (route != null) {
+                if (info.depAirport == null || info.depAirport.trim().isEmpty()) {
+                    info.depAirport = route.depIata;
+                    info.depCity = route.depCity;
+                    needsFix = true;
                 }
-            } catch (Exception ignored) {}
+                if (info.arrAirport == null || info.arrAirport.trim().isEmpty()) {
+                    info.arrAirport = route.arrIata;
+                    info.arrCity = route.arrCity;
+                    needsFix = true;
+                }
+            }
+        }
+
+        String resolvedDepCity = AirportResolver.getCity(info.depAirport, info.depCity);
+        if (resolvedDepCity != null && !resolvedDepCity.equalsIgnoreCase(info.depCity)) {
+            info.depCity = resolvedDepCity;
+            needsFix = true;
+        }
+
+        String resolvedArrCity = AirportResolver.getCity(info.arrAirport, info.arrCity);
+        if (resolvedArrCity != null && !resolvedArrCity.equalsIgnoreCase(info.arrCity)) {
+            info.arrCity = resolvedArrCity;
+            needsFix = true;
         }
 
         if (needsFix && info.id != null && activeRef != null) {
@@ -920,42 +911,17 @@ public class FlightTrackerActivity extends AppCompatActivity implements FlightAd
     }
 
     private void fetchAndSaveFlight(String flightNum, long targetTimeMillis, String passengerType) {
-        String cleanFn = flightNum != null ? flightNum.replaceAll("\\s+", "").toUpperCase() : "";
-        String depIata = "KCH";
-        String arrIata = "KUL";
-        String depCity = "Kuching";
-        String arrCity = "Kuala Lumpur";
-
-        if ("MH2522".equals(cleanFn) || "MY5004".equals(cleanFn) || "AK5234".equals(cleanFn)) {
-            depIata = "KUL";
-            arrIata = "KCH";
-            depCity = "Kuala Lumpur";
-            arrCity = "Kuching";
-        } else {
-            try {
-                String digits = cleanFn.replaceAll("\\D+", "");
-                if (!digits.isEmpty()) {
-                    long num = Long.parseLong(digits);
-                    if (num % 2 == 0) {
-                        depIata = "KUL";
-                        arrIata = "KCH";
-                        depCity = "Kuala Lumpur";
-                        arrCity = "Kuching";
-                    }
-                }
-            } catch (Exception ignored) {}
-        }
-        fetchAndSaveFlight(flightNum, targetTimeMillis, getAirlineNameFromCode(flightNum), depIata, arrIata, depCity, arrCity, passengerType);
+        fetchAndSaveFlight(flightNum, targetTimeMillis, getAirlineNameFromCode(flightNum), "", "", "", "", passengerType);
     }
 
     private void fetchAndSaveFlight(String flightNum, long targetTimeMillis, String defaultAirlineName, String depIata, String arrIata, String depCity, String arrCity, String passengerType) {
         final long initialTime = targetTimeMillis > 0 ? targetTimeMillis : selectedDateTime.getTimeInMillis();
         final String knownAirline = (defaultAirlineName != null && !defaultAirlineName.equals("Airline")) ? defaultAirlineName : getAirlineNameFromCode(flightNum);
 
-        final String finalDepIata = (depIata != null && !depIata.trim().isEmpty()) ? depIata : "KCH";
-        final String finalArrIata = (arrIata != null && !arrIata.trim().isEmpty()) ? arrIata : "KUL";
-        final String finalDepCity = (depCity != null && !depCity.trim().isEmpty()) ? depCity : "Kuching";
-        final String finalArrCity = (arrCity != null && !arrCity.trim().isEmpty()) ? arrCity : "Kuala Lumpur";
+        final String finalDepIata = (depIata != null && !depIata.trim().isEmpty()) ? depIata.trim().toUpperCase() : "";
+        final String finalArrIata = (arrIata != null && !arrIata.trim().isEmpty()) ? arrIata.trim().toUpperCase() : "";
+        final String finalDepCity = (depCity != null && !depCity.trim().isEmpty()) ? depCity.trim() : "";
+        final String finalArrCity = (arrCity != null && !arrCity.trim().isEmpty()) ? arrCity.trim() : "";
 
         Toast.makeText(this, "Fetching route details...", Toast.LENGTH_SHORT).show();
 
@@ -972,11 +938,24 @@ public class FlightTrackerActivity extends AppCompatActivity implements FlightAd
                     JsonObject arrObj = data.has("arrival") && !data.get("arrival").isJsonNull() ? data.getAsJsonObject("arrival") : new JsonObject();
                     JsonObject airlineObj = data.has("airline") && !data.get("airline").isJsonNull() ? data.getAsJsonObject("airline") : new JsonObject();
 
-                    // Lock to extracted PDF ground truth!
-                    String depIataCode = finalDepIata;
-                    String arrIataCode = finalArrIata;
-                    String depAirportName = finalDepCity;
-                    String arrAirportName = finalArrCity;
+                    String apiDepIata = depObj.has("iata") && !depObj.get("iata").isJsonNull() ? depObj.get("iata").getAsString() : "";
+                    String apiArrIata = arrObj.has("iata") && !arrObj.get("iata").isJsonNull() ? arrObj.get("iata").getAsString() : "";
+                    String apiDepAirport = depObj.has("airport") && !depObj.get("airport").isJsonNull() ? depObj.get("airport").getAsString() : "";
+                    String apiArrAirport = arrObj.has("airport") && !arrObj.get("airport").isJsonNull() ? arrObj.get("airport").getAsString() : "";
+
+                    String depIataCode = !apiDepIata.trim().isEmpty() ? apiDepIata.trim().toUpperCase() : (!finalDepIata.isEmpty() ? finalDepIata : "");
+                    String arrIataCode = !apiArrIata.trim().isEmpty() ? apiArrIata.trim().toUpperCase() : (!finalArrIata.isEmpty() ? finalArrIata : "");
+
+                    if (depIataCode.isEmpty() || arrIataCode.isEmpty()) {
+                        FlightRouteDatabase.Route r = FlightRouteDatabase.getRoute(flightNum);
+                        if (r != null) {
+                            if (depIataCode.isEmpty()) depIataCode = r.depIata;
+                            if (arrIataCode.isEmpty()) arrIataCode = r.arrIata;
+                        }
+                    }
+
+                    String depAirportName = AirportResolver.getCity(depIataCode, !apiDepAirport.trim().isEmpty() ? apiDepAirport : finalDepCity);
+                    String arrAirportName = AirportResolver.getCity(arrIataCode, !apiArrAirport.trim().isEmpty() ? apiArrAirport : finalArrCity);
 
                     String status = data.has("flight_status") && !data.get("flight_status").isJsonNull() ? data.get("flight_status").getAsString().toUpperCase() : "AWAITING";
                     String apiAirline = airlineObj.has("name") && !airlineObj.get("name").isJsonNull() ? airlineObj.get("name").getAsString() : knownAirline;
@@ -1038,11 +1017,31 @@ public class FlightTrackerActivity extends AppCompatActivity implements FlightAd
         String id = activeRef.push().getKey();
         long depTime = targetTimeMillis > 0 ? targetTimeMillis : selectedDateTime.getTimeInMillis();
         long arrTime = depTime + (110 * 60 * 1000L);
-        FlightInfo flight = new FlightInfo(id, flightNum, depIata, arrIata, depTime, userId);
+
+        String cleanFn = flightNum != null ? flightNum.replaceAll("\\s+", "").toUpperCase() : "";
+
+        String finalDepIata = (depIata != null && !depIata.trim().isEmpty()) ? depIata.trim().toUpperCase() : "";
+        String finalArrIata = (arrIata != null && !arrIata.trim().isEmpty()) ? arrIata.trim().toUpperCase() : "";
+
+        if (finalDepIata.isEmpty() || finalArrIata.isEmpty()) {
+            FlightRouteDatabase.Route route = FlightRouteDatabase.getRoute(cleanFn);
+            if (route != null) {
+                if (finalDepIata.isEmpty()) finalDepIata = route.depIata;
+                if (finalArrIata.isEmpty()) finalArrIata = route.arrIata;
+            }
+        }
+
+        if (finalDepIata.isEmpty()) finalDepIata = "KCH";
+        if (finalArrIata.isEmpty()) finalArrIata = "SIN";
+
+        String finalDepCity = AirportResolver.getCity(finalDepIata, depCity);
+        String finalArrCity = AirportResolver.getCity(finalArrIata, arrCity);
+
+        FlightInfo flight = new FlightInfo(id, flightNum, finalDepIata, finalArrIata, depTime, userId);
         flight.estimatedArrivalMillis = arrTime;
         flight.airlineName = knownAirline;
-        flight.depCity = depCity;
-        flight.arrCity = arrCity;
+        flight.depCity = finalDepCity;
+        flight.arrCity = finalArrCity;
         flight.passengerType = passengerType;
         flight.creatorId = userId;
         flight.depTerminal = "-";
@@ -1052,7 +1051,7 @@ public class FlightTrackerActivity extends AppCompatActivity implements FlightAd
         activeRef.child(id).setValue(flight);
         historyRef.child(id).setValue(flight);
         scheduleReminders(flight);
-        Toast.makeText(this, "Route info saved (" + depIata + " -> " + arrIata + ")", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Route info saved (" + finalDepIata + " -> " + finalArrIata + ")", Toast.LENGTH_SHORT).show();
     }
 
     private void performOcr(Uri uri) {

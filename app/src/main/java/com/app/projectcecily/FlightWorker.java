@@ -80,6 +80,11 @@ public class FlightWorker extends Worker {
                         flightRef.child("lastApiCheckTs").setValue(now);
 
                         if (depObj != null) {
+                            if (depObj.has("iata") && !depObj.get("iata").isJsonNull()) {
+                                String depIata = depObj.get("iata").getAsString().toUpperCase();
+                                flightRef.child("depAirport").setValue(depIata);
+                                flightRef.child("depCity").setValue(AirportResolver.getCity(depIata, "Departure"));
+                            }
                             if (depObj.has("terminal") && !depObj.get("terminal").isJsonNull()) {
                                 flightRef.child("depTerminal").setValue(depObj.get("terminal").getAsString());
                             }
@@ -89,6 +94,11 @@ public class FlightWorker extends Worker {
                         }
 
                         if (arrObj != null) {
+                            if (arrObj.has("iata") && !arrObj.get("iata").isJsonNull()) {
+                                String arrIata = arrObj.get("iata").getAsString().toUpperCase();
+                                flightRef.child("arrAirport").setValue(arrIata);
+                                flightRef.child("arrCity").setValue(AirportResolver.getCity(arrIata, "Arrival"));
+                            }
                             if (arrObj.has("terminal") && !arrObj.get("terminal").isJsonNull()) {
                                 flightRef.child("arrTerminal").setValue(arrObj.get("terminal").getAsString());
                             }

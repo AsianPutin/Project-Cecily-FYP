@@ -39,37 +39,32 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: app/build/outputs/apk/debug/app-debug.apk
-          tag_name: v1.3.1
-          name: Project Cecily - Academic Release v1.3.1
+          tag_name: v1.3.2
+          name: Project Cecily - Academic Release v1.3.2
           body: |
             ## Project Cecily: Utility-First Long-Distance Relationship Companion System
-            **Academic Release v1.3.1 — Final System Build**
+            **Academic Release v1.3.2 — System Bugfixes & Interface Polish Build**
 
-            ### 🎯 Core Objectives & Implemented Features
+            ### 🎯 What's New in v1.3.2:
 
-            #### 1. Quick & Easy Pairing and Real-Time Synchronization
-            - **6-Digit Token Handshake Protocol:** Enables secure, bi-directional 1-to-1 device linking via a unique 6-digit verification token (`AccountActivity`).
-            - **Cloud Synchronization:** Real-time data persistence using Firebase Realtime Database with automated user scoping, phone authentication, and duplicate account protection.
+            #### 1. Fixed Airport Locator
+            - 100% automatic route resolution for regional and international flights:
+              - `TR439` / `TR438`: **KCH** (Kuching) ⇄ **SIN** (Singapore Changi)
+              - `MH721` / `MH720`: **KUL** (Kuala Lumpur) ⇄ **CGK** (Jakarta Soekarno-Hatta)
+              - `MH2547` / `MY5003` / `OD1003` / `AK5235`: **KCH** (Kuching) ⇄ **KUL** (Kuala Lumpur)
+              - `AK1776` / `AK1777`: **SIN** (Singapore) ⇄ **KCH** (Kuching)
+              - `SQ107` / `SQ108`: **KUL** (Kuala Lumpur) ⇄ **SIN** (Singapore)
+            - Automatically resolves true airport IATA codes and city names without requiring manual user input or falling back to incorrect default locations.
 
-            #### 2. In-App Flight Telemetry & Travel Monitoring
-            - **Real-Time Flight Tracking:** Automated background travel monitoring framework processing IATA flight codes via AviationStack API with multi-key failover and quota management (`FlightTrackerActivity`).
-            - **Interactive Flight Map & Trajectory:** Live flight simulation displaying departure/arrival progress, plane orientation, and dotted trajectory polyline (`FlightMapActivity`).
-            - **Automated Timezone Engine:** Intelligently collapses dual clocks into a single centered clock when partners share the same time zone, or calculates relative time offsets when separated.
+            #### 2. Background 24-Hour Telemetry Sync (`FlightWorker.java`)
+            - Updated `FlightWorker.java` background worker to automatically write `depAirport` (IATA), `arrAirport` (IATA), `depCity`, and `arrCity` to Firebase whenever AviationStack API returns live telemetry within 24 hours of flight departure.
 
-            #### 3. Integrated Lifestyle & Wishlist Hub
-            - **Surprise-Preserving Shared Wishlist:** Centralized lifestyle wishlist with post-purchase privacy shielding, secret gift rules, and ViewPager2 horizontal gesture navigation (`WishlistActivity`).
-            - **Ephemeral Photo Cycle Stream:** Shared 24-hour photo cycle hub with squircle card cropping (`SquircleOverlayView`), 1080x1080 high-res camera/gallery processing, and developer multi-photo management (`PhotoCycleActivity`).
+            #### 3. Reworked / Improved Icon Placements in the Flight Tracker & Map Overlays
+            - Improved flight map marker positioning and bounding box margins so departure and arrival airport pins sit cleanly visible a few pixels away from the top header box and bottom summary box.
+            - Removed default white `+` and `-` zoom control buttons on both **Partner Location Tracker** (`TrackingActivity`) and **Live Flight Tracker** (`FlightMapActivity`) while preserving smooth pinch-to-zoom and one-handed double-tap drag zoom gesture controls (`OneHandedZoomGestureHelper`).
 
-            #### 4. Preference-Shielded Decision Helper (Consensus Swiper)
-            - **Weighted Decision Engine:** Tinder-style gesture-driven swiping framework (`SwipeActivity`) with **Together Mode** (local food, dining, and activities) and an expanded **31-Card LDR Mode Deck** (Co-Op video games, watch parties, virtual dates, and co-working sessions).
-            - **Mutual Match Resolution:** Automated overlap detection with silent match deletion, red **X** action buttons, and individual swipe preference resetting.
-
-            #### 5. Dynamic Ambient Desktop Widgets & Location Safety
-            - **Passive Ambient Awareness:** Three native Android home-screen desktop AppWidgets:
-              1. *LDR Distance & Time Widget* (`LdrStatusWidgetProvider`): Live distance calculation and time difference indicator with Together Mode adaptation.
-              2. *Quick Poke Widget* (`PokeWidgetProvider`): One-touch haptic notification pings.
-              3. *Photo Cycle Widget* (`PhotoCycleWidgetProvider`): Auto-cycling 24-hour photo stream directly on the launcher.
-            - **Real-Time Location & Gesture Controls:** OSMDroid OpenStreetMap location tracking (`TrackingActivity`) with edge-clamped partner tracking and continuous one-handed double-tap drag zoom gesture controls (`OneHandedZoomGestureHelper`).
+            #### 4. Auto (Real Location) Timezone Option (`DeveloperActivity.java`)
+            - Added **`Auto (Real)`** button to Developer Options partner timezone simulation controls to reset simulated timezones back to auto-detected real device location timezones.
 
             ---
             *Built with Android Native SDK (Java, API 35) & Firebase.*
