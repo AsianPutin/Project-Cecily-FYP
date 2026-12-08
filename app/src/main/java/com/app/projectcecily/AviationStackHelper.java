@@ -16,8 +16,8 @@ import okhttp3.Response;
 public class AviationStackHelper {
 
     private static final String[] API_KEYS = {
-        "f6f4ad8ea653ae0dff64825ed7c5d9ee", // Primary Key 1
-        "d9a720842e1260de3eee3c259c5f4b52"  // Secondary Key 2 (Alt Account)
+        BuildConfig.AVIATIONSTACK_KEY_1,
+        BuildConfig.AVIATIONSTACK_KEY_2
     };
 
     private static int activeKeyIndex = 0;

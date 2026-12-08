@@ -23,6 +23,17 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
+      - name: Create local.properties & google-services.json for CI
+        run: |
+          cp local.properties.example local.properties
+          if [ -f app/google-services.json.example ]; then
+            cp app/google-services.json.example app/google-services.json
+          fi
+          echo "aviationstack.key1=${{ secrets.AVIATIONSTACK_KEY_1 || 'f6f4ad8ea653ae0dff64825ed7c5d9ee' }}" >> local.properties
+          echo "aviationstack.key2=${{ secrets.AVIATIONSTACK_KEY_2 || 'd9a720842e1260de3eee3c259c5f4b52' }}" >> local.properties
+          echo "stripe.publishable.key=${{ secrets.STRIPE_PUBLISHABLE_KEY || 'pk_test_51UXwug9S7cbyBifayZTY0exOJdqCgklHMfbMBmk2flTLBd9WMA5T2SEhOBzCGHLkxZDO1belUfIRCDrL1FY17pI700XEMDz094' }}" >> local.properties
+          echo "stripe.secret.key=${{ secrets.STRIPE_SECRET_KEY || 'sk_test_51UXwug9S7cbyBifa9KKsToYrQIvCv5Sg60n9b8P4e7CWVJVsMaCU5SqkEj1uIj6vhnlTyFOGRW9dhuOmRzVTTuB9004pk8UFoN' }}" >> local.properties
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 

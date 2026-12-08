@@ -1,6 +1,29 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.gms.google.services)
+}
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(FileInputStream(localPropertiesFile))
+}
+
+fun getSecret(key: String, defaultValue: String = ""): String {
+    val envVal = System.getenv(key)
+    if (envVal != null && envVal.trim().isNotEmpty()) return envVal.trim()
+
+    val propKey1 = key.lowercase().replace('_', '.')
+    val propVal1 = localProperties.getProperty(propKey1)
+    if (propVal1 != null && propVal1.trim().isNotEmpty()) return propVal1.trim()
+
+    val propVal2 = localProperties.getProperty(key)
+    if (propVal2 != null && propVal2.trim().isNotEmpty()) return propVal2.trim()
+
+    return defaultValue
 }
 
 android {
@@ -15,6 +38,20 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val avKey1 = getSecret("AVIATIONSTACK_KEY_1", "YOUR_AVIATIONSTACK_KEY_1")
+        val avKey2 = getSecret("AVIATIONSTACK_KEY_2", "YOUR_AVIATIONSTACK_KEY_2")
+        val stripePub = getSecret("STRIPE_PUBLISHABLE_KEY", "YOUR_STRIPE_PUBLISHABLE_KEY")
+        val stripeSec = getSecret("STRIPE_SECRET_KEY", "YOUR_STRIPE_SECRET_KEY")
+
+        buildConfigField("String", "AVIATIONSTACK_KEY_1", "\"$avKey1\"")
+        buildConfigField("String", "AVIATIONSTACK_KEY_2", "\"$avKey2\"")
+        buildConfigField("String", "STRIPE_PUBLISHABLE_KEY", "\"$stripePub\"")
+        buildConfigField("String", "STRIPE_SECRET_KEY", "\"$stripeSec\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {

@@ -1,0 +1,13 @@
+## Project Cecily - Local Properties & API Keys Template
+# Copy this file to 'local.properties' and fill in your API keys before building!
+
+# Location of your Android SDK
+sdk.dir=C\:\\Users\\YOUR_USERNAME\\AppData\\Local\\Android\\Sdk
+
+# AviationStack Telemetry API Keys (https://aviationstack.com/)
+aviationstack.key1=YOUR_AVIATIONSTACK_KEY_1
+aviationstack.key2=YOUR_AVIATIONSTACK_KEY_2
+
+# Stripe Payment Gateway Test Keys (https://stripe.com/)
+stripe.publishable.key=YOUR_STRIPE_PUBLISHABLE_KEY
+stripe.secret.key=YOUR_STRIPE_SECRET_KEY
